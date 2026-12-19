@@ -152,6 +152,11 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
     controls.dampingFactor = 0.06;
     controls.rotateSpeed = 0.65;
     controls.zoomSpeed = 0.9;
+    controls.enablePan = true;
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    };
     controls.minDistance = 45;
     controls.maxDistance = initialAspect < 1 ? 1050 : 720;
     controls.autoRotate = true;
@@ -342,7 +347,7 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
       pickables.push(coreMesh);
 
       const hitMesh = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ visible: false }));
-      hitMesh.scale.setScalar(Math.max(baseScale * 1.9, 8));
+      hitMesh.scale.setScalar(Math.max(baseScale * 2.4, 11));
       hitMesh.userData = { nodeId: node.id, baseScale };
       group.add(hitMesh);
       pickables.push(hitMesh);
@@ -468,23 +473,64 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
       edgeVisuals.push({ link, line, mat });
     }
 
-    // Raycasting
+    // Raycasting + Screen-space touch picking for reliable finger taps
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const projVec = new THREE.Vector3();
     let hoveredId: string | null = null;
-    let pointerDown = { x: 0, y: 0 };
+    let pointerDown = { x: 0, y: 0, isTouch: false };
+    const activeTouchIds = new Set<number>();
+    let wasMultiTouch = false;
 
-    const pick = (cx: number, cy: number): string | null => {
+    const pick = (cx: number, cy: number, isTouch = false): string | null => {
       const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((cx - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((cy - rect.top) / rect.height) * 2 + 1;
+      const relX = cx - rect.left;
+      const relY = cy - rect.top;
+      pointer.x = (relX / rect.width) * 2 - 1;
+      pointer.y = -(relY / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(pickables, false);
-      return (hits[0]?.object.userData.nodeId as string | undefined) ?? null;
+      if (hits[0]?.object.userData.nodeId) {
+        return hits[0].object.userData.nodeId as string;
+      }
+
+      // Generous finger-tap fallback: find nearest visible node within 34px (including its floating label)
+      if (isTouch) {
+        let bestId: string | null = null;
+        let bestDist = 34;
+        const { selectedId: selId, focusFilter: filter } = stateRef.current;
+        const focusId = hoveredId ?? selId;
+        const neighbors = focusId ? adjacency.get(focusId) : undefined;
+
+        for (const [id, vis] of nodeVisuals.entries()) {
+          const n = vis.node;
+          // Prioritize visible/active nodes when filtering or focusing
+          if (focusId && id !== focusId && !neighbors?.has(id)) continue;
+          if (!focusId && filter !== 'all' && !matchesFocus(n, filter)) continue;
+
+          projVec.copy(vis.group.position).project(camera);
+          if (projVec.z > 1) continue;
+          const sx = (projVec.x * 0.5 + 0.5) * rect.width;
+          const sy = (-projVec.y * 0.5 + 0.5) * rect.height;
+
+          const dDot = Math.hypot(relX - sx, relY - sy);
+          // Account for floating title pill sitting ~16px above the dot
+          const dLabel = Math.hypot(relX - sx, relY - (sy - 16));
+          const d = Math.min(dDot, dLabel);
+          if (d < bestDist) {
+            bestDist = d;
+            bestId = id;
+          }
+        }
+        return bestId;
+      }
+
+      return null;
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      const id = pick(e.clientX, e.clientY);
+      if (e.pointerType === 'touch') return;
+      const id = pick(e.clientX, e.clientY, false);
       if (id !== hoveredId) {
         hoveredId = id;
         renderer.domElement.style.cursor = id ? 'pointer' : 'grab';
@@ -493,17 +539,39 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      pointerDown = { x: e.clientX, y: e.clientY };
+      const isTouch = e.pointerType === 'touch';
+      if (isTouch) {
+        activeTouchIds.add(e.pointerId);
+        if (activeTouchIds.size > 1) wasMultiTouch = true;
+      }
+      pointerDown = { x: e.clientX, y: e.clientY, isTouch };
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y) > 5) return;
-      callbacksRef.current.onSelect(pick(e.clientX, e.clientY));
+      const isTouch = e.pointerType === 'touch';
+      if (isTouch) {
+        activeTouchIds.delete(e.pointerId);
+        hoveredId = null;
+        callbacksRef.current.onHover(null);
+        if (wasMultiTouch) {
+          if (activeTouchIds.size === 0) wasMultiTouch = false;
+          return;
+        }
+      }
+      const threshold = isTouch ? 15 : 6;
+      if (Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y) > threshold) return;
+      callbacksRef.current.onSelect(pick(e.clientX, e.clientY, isTouch));
+    };
+
+    const onPointerCancel = (e: PointerEvent) => {
+      activeTouchIds.delete(e.pointerId);
+      if (activeTouchIds.size === 0) wasMultiTouch = false;
     };
 
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('pointerup', onPointerUp);
+    renderer.domElement.addEventListener('pointercancel', onPointerCancel);
 
     const onResize = () => {
       if (!container) return;
@@ -652,6 +720,7 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('resize', onResize);
       controls.dispose();
       renderer.dispose();
