@@ -21,7 +21,14 @@ import {
   PersonNodeData,
 } from '../data/chatGraph';
 
-export type FocusFilter = 'all' | 'rabia' | 'rudra' | 'vetoed' | 'cameos' | GenreId;
+export type FocusFilter =
+  | 'all'
+  | 'rabia'
+  | 'rudra'
+  | 'rudra-vetoed'
+  | 'rabia-vetoed'
+  | 'cameos'
+  | GenreId;
 
 interface CinemaGraph3DProps {
   selectedId: string | null;
@@ -56,6 +63,17 @@ interface SimLink {
   source: SimNode | string;
   target: SimNode | string;
   kind: 'speaker' | 'tangent';
+}
+
+function getOverviewPos(aspect: number): THREE.Vector3 {
+  if (aspect < 1) {
+    const z = Math.min(780, 440 / Math.max(aspect, 0.52));
+    return new THREE.Vector3(0, 26, z);
+  }
+  if (aspect < 1.35) {
+    return new THREE.Vector3(0, 22, 440);
+  }
+  return new THREE.Vector3(0, 20, 390);
 }
 
 function createGlowTexture(): THREE.CanvasTexture {
@@ -109,13 +127,14 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
 
     const width = container.clientWidth;
     const height = container.clientHeight;
+    const initialAspect = width / Math.max(height, 1);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x060607);
-    scene.fog = new THREE.FogExp2(0x060607, 0.0012);
+    scene.fog = new THREE.FogExp2(0x060607, 0.00105);
 
-    const camera = new THREE.PerspectiveCamera(50, width / height, 1, 1800);
-    camera.position.set(0, 20, 390);
+    const camera = new THREE.PerspectiveCamera(50, initialAspect, 1, 2000);
+    camera.position.copy(getOverviewPos(initialAspect));
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(width, height);
@@ -303,7 +322,7 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
 
       const isPrimaryPerson = node.kind === 'person' && node.data.role === 'primary';
       const isCameoPerson = node.kind === 'person' && node.data.role === 'cameo';
-      const isVetoed = node.kind === 'movie' && Boolean(node.data.vetoed);
+      const isVetoed = node.kind === 'movie' && Boolean(node.data.vetoedBy?.length);
       const replyCount = node.kind === 'movie' ? node.data.replies.length : 3;
 
       const baseScale = isPrimaryPerson
@@ -495,10 +514,14 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
 
     const onResize = () => {
       if (!container) return;
-      camera.aspect = container.clientWidth / container.clientHeight;
+      const w = container.clientWidth;
+      const h = Math.max(container.clientHeight, 1);
+      const asp = w / h;
+      camera.aspect = asp;
       camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      labelRenderer.setSize(container.clientWidth, container.clientHeight);
+      controls.maxDistance = asp < 1 ? 960 : 720;
+      renderer.setSize(w, h);
+      labelRenderer.setSize(w, h);
     };
     window.addEventListener('resize', onResize);
 
@@ -509,12 +532,14 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
         if (filter === 'rudra') return n.id === 'rudra';
         if (filter === 'cameos')
           return n.id === 'anshul' || n.id === 'anshul-k' || n.id === 'vinay';
-        if (filter === 'vetoed') return n.id === 'rudra';
+        if (filter === 'rudra-vetoed') return n.id === 'rudra';
+        if (filter === 'rabia-vetoed') return n.id === 'rabia';
         return false;
       }
       if (filter === 'rabia') return n.data.speakers.includes('rabia');
       if (filter === 'rudra') return n.data.speakers.includes('rudra');
-      if (filter === 'vetoed') return Boolean(n.data.vetoed);
+      if (filter === 'rudra-vetoed') return Boolean(n.data.vetoedBy?.includes('rudra'));
+      if (filter === 'rabia-vetoed') return Boolean(n.data.vetoedBy?.includes('rabia'));
       if (filter === 'cameos')
         return (
           n.data.speakers.includes('anshul') ||
@@ -651,20 +676,42 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
     };
   }, []);
 
-  // Fly camera to selected node
+  // Fly camera to selected node (shifts lookAt so dot stays clear of ReactionCard on desktop & mobile)
   useEffect(() => {
     if (!selectedId) return;
     const node = simNodesMapRef.current.get(selectedId);
     if (!node) return;
-    const target = new THREE.Vector3(node.x, node.y, node.z);
-    const dir = target.clone();
+
+    const w = containerRef.current?.clientWidth ?? window.innerWidth;
+    const h = Math.max(containerRef.current?.clientHeight ?? window.innerHeight, 1);
+    const isMobile = w < 768;
+
+    const nodePos = new THREE.Vector3(node.x, node.y, node.z);
+    const dir = nodePos.clone();
     if (dir.lengthSq() < 1) dir.set(0, 0.2, 1);
     dir.normalize();
 
+    const dist = isMobile ? 175 : 135;
+    const targetPos = nodePos.clone().add(dir.clone().multiplyScalar(dist)).add(new THREE.Vector3(0, 18, 0));
+
+    // Compute camera right & up vectors to offset lookAt away from UI card
+    const forward = nodePos.clone().sub(targetPos).normalize();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+
+    const lookAt = nodePos.clone();
+    if (isMobile) {
+      // Shift lookAt down so selected node sits comfortably in upper half above bottom sheet
+      lookAt.add(up.multiplyScalar(-24));
+    } else if (w / h > 1.05) {
+      // Shift lookAt right so selected node sits left-of-center away from right drawer
+      lookAt.add(right.multiplyScalar(32));
+    }
+
     cameraFlightRef.current = {
       active: true,
-      targetPos: target.clone().add(dir.multiplyScalar(130)).add(new THREE.Vector3(20, 18, 0)),
-      lookAt: target,
+      targetPos,
+      lookAt,
     };
   }, [selectedId]);
 
@@ -673,13 +720,16 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
     if (selectedId) return;
     const genre = GENRES.find((g) => g.id === focusFilter);
     if (!genre) return;
+    const w = containerRef.current?.clientWidth ?? window.innerWidth;
+    const isMobile = w < 768;
+
     const target = new THREE.Vector3(...genre.center);
     const dir = target.clone().normalize();
     if (dir.lengthSq() < 0.01) dir.set(0, 0.2, 1);
 
     cameraFlightRef.current = {
       active: true,
-      targetPos: target.clone().add(dir.multiplyScalar(195)).add(new THREE.Vector3(0, 30, 0)),
+      targetPos: target.clone().add(dir.multiplyScalar(isMobile ? 250 : 195)).add(new THREE.Vector3(0, 28, 0)),
       lookAt: target,
     };
   }, [focusFilter, selectedId]);
@@ -687,9 +737,11 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
   // Reset camera
   useEffect(() => {
     if (resetTrigger === 0) return;
+    const w = containerRef.current?.clientWidth ?? window.innerWidth;
+    const h = Math.max(containerRef.current?.clientHeight ?? window.innerHeight, 1);
     cameraFlightRef.current = {
       active: true,
-      targetPos: new THREE.Vector3(0, 20, 390),
+      targetPos: getOverviewPos(w / h),
       lookAt: new THREE.Vector3(0, 0, 0),
     };
   }, [resetTrigger]);

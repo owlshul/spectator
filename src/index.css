@@ -24,6 +24,14 @@
   font-family: var(--font-mono);
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .obsidian-vignette {
   background: radial-gradient(
     circle at 50% 50%,

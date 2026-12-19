@@ -31,7 +31,7 @@ export interface MovieNodeData {
   id: string;
   title: string;
   genreId: GenreId;
-  vetoed?: boolean;
+  vetoedBy?: ('rudra' | 'rabia')[];
   /** Who brought it up or championed it most */
   speakers: SpeakerId[];
   /** Punchy 1-liner shown on hover */
@@ -105,7 +105,7 @@ export const GENRES: GenreInfo[] = [
   },
   {
     id: 'rudra-hates',
-    label: 'Rudra Hates It 🤮',
+    label: 'Rudra Vetoed',
     tagline: 'Instant bans & Bhansali slander',
     center: [115, -95, 10],
   },
@@ -173,6 +173,18 @@ export const MOVIES: MovieNodeData[] = [
   },
 
   // --- CRYING & ROMANCE ---
+  {
+    id: 'it-ends-with-us',
+    title: 'It Ends With Us / Ugly Love',
+    genreId: 'crying-romance',
+    vetoedBy: ['rabia'],
+    speakers: ['rabia', 'rudra'],
+    quickQuote: 'Rabia: "saari smuts — plot bekar hi hota"',
+    replies: [
+      { speaker: 'rudra', text: 'Ugly love, It ends and starts — har baar emotional kr deta h' },
+      { speaker: 'rabia', text: 'smut writers chorke koi aur? it ends with us ke baad plot bekar hi hota' },
+    ],
+  },
   {
     id: 'verity',
     title: 'Verity',
@@ -292,11 +304,12 @@ export const MOVIES: MovieNodeData[] = [
     id: 'dev-d',
     title: 'Dev.D',
     genreId: 'bollywood-cult',
+    vetoedBy: ['rabia'],
     speakers: ['rudra', 'rabia', 'anshul'],
-    quickQuote: 'Rudra: "Mera role model h wo" · Rabia: "hatt nashedi"',
+    quickQuote: 'Rudra: "Mera role model h wo" · Rabia: "hatt nashedi · bhak"',
     replies: [
       { speaker: 'rudra', text: 'Mera role model h wo — Waisa hi bnna h, Especially wo car wala scene' },
-      { speaker: 'rabia', text: 'hatt nashedi — dev d dekhkr mereko trauma hua tha, dhoka deta haina' },
+      { speaker: 'rabia', text: 'hatt nashedi — dev d dekhkr mereko trauma hua tha, dhoka deta haina — bhak' },
       { speaker: 'anshul', text: 'Iskeee gaane sune hainn how’s the movieee — woww added' },
     ],
   },
@@ -522,7 +535,7 @@ export const MOVIES: MovieNodeData[] = [
     id: 'dil-dhadakne-do',
     title: 'Dil Dhadakne Do',
     genreId: 'rudra-hates',
-    vetoed: true,
+    vetoedBy: ['rudra'],
     speakers: ['rabia', 'rudra'],
     quickQuote: 'Rudra: "Chhhiiiiiiui bakwaas 🤮"',
     replies: [
@@ -534,7 +547,7 @@ export const MOVIES: MovieNodeData[] = [
     id: 'bhansali-trio',
     title: 'Padmaavat / Bajirao / Ram-Leela',
     genreId: 'rudra-hates',
-    vetoed: true,
+    vetoedBy: ['rudra'],
     speakers: ['rabia', 'rudra'],
     quickQuote: 'Rudra: "Awwwww chiiii 🤢 Dono hi bekaar, Even raam leela"',
     replies: [
@@ -547,9 +560,9 @@ export const MOVIES: MovieNodeData[] = [
     id: 'vivah',
     title: 'Vivah',
     genreId: 'rudra-hates',
-    vetoed: true,
+    vetoedBy: ['rudra', 'rabia'],
     speakers: ['rudra', 'rabia'],
-    quickQuote: 'Rudra calls it Shahid’s best, then 1 min later: "Misogynist h"',
+    quickQuote: 'Rabia: "bhak, jal jaati hai" · Rudra: "Misogynist h"',
     replies: [
       { speaker: 'rudra', text: 'Shahid ki best movie to mere liye vivah h' },
       { speaker: 'rabia', text: 'bhak — jisme wo jal jaati hai?? dulhan' },
@@ -560,7 +573,7 @@ export const MOVIES: MovieNodeData[] = [
     id: 'kerala-kashmir',
     title: 'Kerala Story / Kashmir Files',
     genreId: 'rudra-hates',
-    vetoed: true,
+    vetoedBy: ['rudra'],
     speakers: ['rabia', 'rudra'],
     quickQuote: 'Rudra: "Inko mere saamne prakat mt kijiye"',
     replies: [
@@ -572,7 +585,7 @@ export const MOVIES: MovieNodeData[] = [
     id: 'mirzapur',
     title: 'Mirzapur',
     genreId: 'rudra-hates',
-    vetoed: true,
+    vetoedBy: ['rudra', 'rabia'],
     speakers: ['rudra', 'rabia'],
     quickQuote: 'Rabia: "kitna kheech rhe" · Rudra: "nhi aayi achchi"',
     replies: [
@@ -584,7 +597,7 @@ export const MOVIES: MovieNodeData[] = [
     id: 'bridgerton',
     title: 'Bridgerton',
     genreId: 'rudra-hates',
-    vetoed: true,
+    vetoedBy: ['rudra'],
     speakers: ['rabia', 'rudra'],
     quickQuote: 'Rudra: "Bekaar 1 season hi dekha bs"',
     replies: [
@@ -667,6 +680,7 @@ export const MOVIES: MovieNodeData[] = [
     id: 'asur',
     title: 'Asur',
     genreId: 'binge-shows',
+    vetoedBy: ['rabia'],
     speakers: ['rudra', 'rabia', 'anshul'],
     quickQuote: 'Rudra: "Indian dark h wo" · Rabia: "har doosra suggest kr deta"',
     replies: [
