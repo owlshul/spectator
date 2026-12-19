@@ -646,9 +646,9 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
 
         let alpha = 1;
         if (focusId) {
-          alpha = isFocus ? 1 : isNeighbor ? 0.95 : 0.045;
+          alpha = isFocus ? 1 : isNeighbor ? 0.96 : 0.26;
         } else if (hasFilter) {
-          alpha = match ? 1 : 0.045;
+          alpha = match ? 1 : 0.24;
         }
 
         const baseScale = vis.coreMesh.userData.baseScale as number;
@@ -699,10 +699,10 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
         const isConnected = focusId !== null && (s.id === focusId || tgt.id === focusId);
 
         if (focusId) {
-          ev.mat.opacity = isConnected ? 0.68 : 0.012;
+          ev.mat.opacity = isConnected ? 0.72 : 0.045;
         } else if (hasFilter) {
           const both = matchesFocus(s, filter) && matchesFocus(tgt, filter);
-          ev.mat.opacity = both ? 0.34 : 0.012;
+          ev.mat.opacity = both ? 0.36 : 0.04;
         } else {
           ev.mat.opacity = ev.link.kind === 'speaker' ? 0.075 : 0.17;
         }
