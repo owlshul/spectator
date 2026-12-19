@@ -273,10 +273,11 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
     // Create Three.js Meshes + Labels
     const glowTex = createGlowTexture();
     const pickables: THREE.Mesh[] = [];
-    const sphereGeo = new THREE.SphereGeometry(1, 20, 20);
+    const sphereGeo = new THREE.SphereGeometry(1, 24, 24);
     const octaGeo = new THREE.OctahedronGeometry(1, 0);
     const icoWireGeo = new THREE.IcosahedronGeometry(1, 1);
-    const ringGeo = new THREE.RingGeometry(1.5, 1.8, 32);
+    const ringGeo = new THREE.RingGeometry(1.48, 1.66, 48);
+    const outerRingGeo = new THREE.RingGeometry(2.05, 2.16, 48);
 
     const nodeVisuals = new Map<
       string,
@@ -287,6 +288,8 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
         coreMat: THREE.MeshBasicMaterial;
         ringMesh?: THREE.Mesh;
         ringMat?: THREE.MeshBasicMaterial;
+        outerRingMesh?: THREE.Mesh;
+        outerRingMat?: THREE.MeshBasicMaterial;
         glowSprite: THREE.Sprite;
         glowMat: THREE.SpriteMaterial;
         labelRoot: HTMLDivElement;
@@ -304,19 +307,19 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
       const replyCount = node.kind === 'movie' ? node.data.replies.length : 3;
 
       const baseScale = isPrimaryPerson
-        ? 6.4
+        ? 13.5
         : isCameoPerson
-        ? 3.8
-        : 2.3 + Math.min(replyCount, 4) * 0.45;
+        ? 8.2
+        : 2.1 + Math.min(replyCount, 4) * 0.4;
 
       const coreGeo =
         node.kind === 'person' ? octaGeo : isVetoed ? icoWireGeo : sphereGeo;
 
       const coreMat = new THREE.MeshBasicMaterial({
-        color: isPrimaryPerson ? 0xffffff : isCameoPerson ? 0xb4b4be : isVetoed ? 0x9898a2 : 0xf2f2f0,
+        color: isPrimaryPerson ? 0xffffff : isCameoPerson ? 0xd8d8e0 : isVetoed ? 0x9898a2 : 0xf2f2f0,
         wireframe: isVetoed,
         transparent: true,
-        opacity: isCameoPerson ? 0.8 : 0.96,
+        opacity: isCameoPerson ? 0.92 : 0.98,
       });
 
       const coreMesh = new THREE.Mesh(coreGeo, coreMat);
@@ -326,36 +329,55 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
       pickables.push(coreMesh);
 
       const hitMesh = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ visible: false }));
-      hitMesh.scale.setScalar(Math.max(baseScale * 2.2, 8));
+      hitMesh.scale.setScalar(Math.max(baseScale * 1.9, 8));
       hitMesh.userData = { nodeId: node.id, baseScale };
       group.add(hitMesh);
       pickables.push(hitMesh);
 
       let ringMesh: THREE.Mesh | undefined;
       let ringMat: THREE.MeshBasicMaterial | undefined;
+      let outerRingMesh: THREE.Mesh | undefined;
+      let outerRingMat: THREE.MeshBasicMaterial | undefined;
+
       if (isPrimaryPerson || isCameoPerson) {
         ringMat = new THREE.MeshBasicMaterial({
           color: 0xffffff,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: isPrimaryPerson ? 0.5 : 0.22,
+          opacity: isPrimaryPerson ? 0.72 : 0.42,
         });
         ringMesh = new THREE.Mesh(ringGeo, ringMat);
         ringMesh.scale.setScalar(baseScale);
         ringMesh.rotation.x = Math.PI / 2.6;
         group.add(ringMesh);
+
+        if (isPrimaryPerson) {
+          outerRingMat = new THREE.MeshBasicMaterial({
+            color: 0xffffff,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.34,
+          });
+          outerRingMesh = new THREE.Mesh(outerRingGeo, outerRingMat);
+          outerRingMesh.scale.setScalar(baseScale);
+          outerRingMesh.rotation.y = Math.PI / 3;
+          outerRingMesh.rotation.x = -Math.PI / 4;
+          group.add(outerRingMesh);
+        }
       }
 
       const glowMat = new THREE.SpriteMaterial({
         map: glowTex,
         color: 0xffffff,
         transparent: true,
-        opacity: isPrimaryPerson ? 0.68 : isCameoPerson ? 0.25 : isVetoed ? 0.12 : 0.28,
+        opacity: isPrimaryPerson ? 0.92 : isCameoPerson ? 0.62 : isVetoed ? 0.1 : 0.22,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
       const glowSprite = new THREE.Sprite(glowMat);
-      glowSprite.scale.setScalar(baseScale * (isPrimaryPerson ? 6.8 : 5.4));
+      glowSprite.scale.setScalar(
+        baseScale * (isPrimaryPerson ? 8.2 : isCameoPerson ? 7.0 : 4.8)
+      );
       group.add(glowSprite);
 
       // CSS2D Label
@@ -389,7 +411,7 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
       labelRoot.appendChild(card);
 
       const labelObj = new CSS2DObject(labelRoot);
-      labelObj.position.set(0, baseScale + 4.5, 0);
+      labelObj.position.set(0, baseScale + (node.kind === 'person' ? 9 : 4.5), 0);
       group.add(labelObj);
 
       scene.add(group);
@@ -400,6 +422,8 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
         coreMat,
         ringMesh,
         ringMat,
+        outerRingMesh,
+        outerRingMat,
         glowSprite,
         glowMat,
         labelRoot,
@@ -483,7 +507,8 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
       if (n.kind === 'person') {
         if (filter === 'rabia') return n.id === 'rabia';
         if (filter === 'rudra') return n.id === 'rudra';
-        if (filter === 'cameos') return n.id === 'anshul' || n.id === 'vinay';
+        if (filter === 'cameos')
+          return n.id === 'anshul' || n.id === 'anshul-k' || n.id === 'vinay';
         if (filter === 'vetoed') return n.id === 'rudra';
         return false;
       }
@@ -491,7 +516,11 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
       if (filter === 'rudra') return n.data.speakers.includes('rudra');
       if (filter === 'vetoed') return Boolean(n.data.vetoed);
       if (filter === 'cameos')
-        return n.data.speakers.includes('anshul') || n.data.speakers.includes('vinay');
+        return (
+          n.data.speakers.includes('anshul') ||
+          n.data.speakers.includes('anshul-k') ||
+          n.data.speakers.includes('vinay')
+        );
       return n.data.genreId === filter;
     };
 
@@ -541,17 +570,25 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
         }
 
         const baseScale = vis.coreMesh.userData.baseScale as number;
-        vis.coreMesh.scale.setScalar(baseScale * (isFocus ? 1.32 : 1));
+        const isPerson = n.kind === 'person';
+        const isPrimary = isPerson && n.data.role === 'primary';
+        const personPulse = isPerson ? 1 + Math.sin(t * 2.2) * 0.06 : 1;
+
+        vis.coreMesh.scale.setScalar(baseScale * (isFocus ? 1.25 : 1) * personPulse);
+        if (isPerson) vis.coreMesh.rotation.y = t * 0.45;
         vis.coreMat.opacity = alpha;
 
         if (vis.ringMesh && vis.ringMat) {
-          vis.ringMesh.rotation.z = t * 0.35;
-          vis.ringMat.opacity =
-            (n.kind === 'person' && n.data.role === 'primary' ? 0.5 : 0.24) * alpha;
+          vis.ringMesh.rotation.z = t * 0.45;
+          vis.ringMat.opacity = (isPrimary ? 0.72 : 0.42) * alpha;
+        }
+        if (vis.outerRingMesh && vis.outerRingMat) {
+          vis.outerRingMesh.rotation.z = -t * 0.3;
+          vis.outerRingMat.opacity = 0.34 * alpha;
         }
 
         vis.glowMat.opacity =
-          (isFocus ? 0.72 : n.kind === 'person' && n.data.role === 'primary' ? 0.65 : 0.24) * alpha;
+          (isFocus ? 0.95 : isPrimary ? 0.9 : isPerson ? 0.6 : 0.22) * alpha;
 
         // Clean label visibility: People + zoomed/filtered/focused movies
         const dist = camera.position.distanceTo(vis.group.position);

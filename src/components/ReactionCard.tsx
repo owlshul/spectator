@@ -11,7 +11,8 @@ interface ReactionCardProps {
 const SPEAKER_LABEL: Record<SpeakerId, { name: string; primary: boolean; tag?: string }> = {
   rabia: { name: 'Rabia', primary: true },
   rudra: { name: 'Rudra', primary: true },
-  anshul: { name: 'Anshul', primary: false, tag: 'spectator' },
+  anshul: { name: 'Anshul 🔫', primary: false, tag: 'spectator' },
+  'anshul-k': { name: 'Anshul Kiroriwal', primary: false, tag: 'cameo' },
   vinay: { name: 'Vinay', primary: false, tag: 'cameo' },
 };
 

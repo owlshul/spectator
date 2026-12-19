@@ -5,7 +5,7 @@ export type GenreId =
   | 'rudra-hates'
   | 'binge-shows';
 
-export type SpeakerId = 'rabia' | 'rudra' | 'anshul' | 'vinay';
+export type SpeakerId = 'rabia' | 'rudra' | 'anshul' | 'anshul-k' | 'vinay';
 
 export interface ChatReply {
   speaker: SpeakerId;
@@ -52,28 +52,35 @@ export const PEOPLE: PersonNodeData[] = [
     name: 'Rabia',
     role: 'primary',
     subtitle: 'Main Curator · Put Maharashtra in South India',
-    position: [-145, 70, 95],
+    position: [-165, 75, 110],
   },
   {
     id: 'rudra',
     name: 'Rudra',
     role: 'primary',
     subtitle: 'Chief Critic · Either "Jannat" or "Chii 🤮"',
-    position: [145, -55, 95],
+    position: [165, -60, 110],
   },
   {
     id: 'anshul',
-    name: 'Anshul',
+    name: 'Anshul 🔫',
     role: 'cameo',
-    subtitle: 'Spectator · Quietly adding to watchlist',
-    position: [0, 130, -135],
+    subtitle: 'Spectator · Watchlist notes & Irrfan worship',
+    position: [0, 145, -135],
+  },
+  {
+    id: 'anshul-k',
+    name: 'Anshul K.',
+    role: 'cameo',
+    subtitle: 'Evening Cameo · Dune + IPE planner',
+    position: [-115, 130, -120],
   },
   {
     id: 'vinay',
     name: 'Vinay',
     role: 'cameo',
     subtitle: '2 AM Cameo · Drops random bangers & vanishes',
-    position: [0, -135, -135],
+    position: [35, -145, -135],
   },
 ];
 
@@ -116,11 +123,11 @@ export const MOVIES: MovieNodeData[] = [
     id: 'dune',
     title: 'Dune 1, 2 & 3',
     genreId: 'scifi-upsc',
-    speakers: ['rabia', 'rudra', 'anshul'],
+    speakers: ['rabia', 'rudra', 'anshul-k'],
     quickQuote: 'Rudra: "education purpose — nuclear deterrence"',
     replies: [
       { speaker: 'rabia', text: 'dune 1-2 dono hai merepe, batao kab dekhna hai' },
-      { speaker: 'anshul', text: 'kl ipe complete ho jaye ga, dune bhi ho jaye gi' },
+      { speaker: 'anshul-k', text: 'kl ipe conplete ho jaye ga, dune bhi ho jaye gi' },
       { speaker: 'rudra', text: 'Because, in that, there is political science, nuclear deterrence etc' },
     ],
   },
