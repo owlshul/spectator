@@ -123,10 +123,25 @@
   border: 1px solid rgba(255, 255, 255, 0.18);
   padding: 3px 8px;
   border-radius: 8px;
-  max-width: 240px;
+  max-width: min(240px, 70vw);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@media (max-width: 639px) {
+  .graph-label-title {
+    font-size: 10px;
+    padding: 2px 7px;
+  }
+  .graph-label-title.is-primary-person {
+    font-size: 10px;
+    padding: 2.5px 9px;
+  }
+  .graph-genre-anchor {
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+  }
 }
 
 .graph-genre-anchor {

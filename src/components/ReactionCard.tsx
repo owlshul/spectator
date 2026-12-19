@@ -25,8 +25,8 @@ export const ReactionCard: React.FC<ReactionCardProps> = ({
 
   const containerClasses =
     'fixed z-30 flex flex-col rounded-2xl border border-white/14 bg-[#0A0A0C]/92 backdrop-blur-xl shadow-2xl overflow-hidden ' +
-    'left-3 right-3 bottom-24 max-h-[44vh] ' +
-    'md:left-auto md:top-4 md:right-4 md:bottom-auto md:max-h-[calc(100vh-8rem)] md:w-[340px]';
+    'left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-h-[45dvh] ' +
+    'md:left-auto md:top-4 md:right-4 md:bottom-auto md:max-h-[calc(100dvh-8.5rem)] md:w-[295px] lg:w-[340px]';
 
   const person = PEOPLE.find((p) => p.id === selectedId);
   if (person) {

@@ -65,11 +65,11 @@ interface SimLink {
 
 function getOverviewPos(aspect: number): THREE.Vector3 {
   if (aspect < 1) {
-    const z = Math.min(780, 440 / Math.max(aspect, 0.52));
+    const z = Math.min(860, 465 / Math.max(aspect, 0.48));
     return new THREE.Vector3(0, 26, z);
   }
   if (aspect < 1.35) {
-    return new THREE.Vector3(0, 22, 440);
+    return new THREE.Vector3(0, 22, 445);
   }
   return new THREE.Vector3(0, 20, 390);
 }
@@ -153,7 +153,7 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
     controls.rotateSpeed = 0.65;
     controls.zoomSpeed = 0.9;
     controls.minDistance = 45;
-    controls.maxDistance = 700;
+    controls.maxDistance = initialAspect < 1 ? 1050 : 720;
     controls.autoRotate = true;
     controls.autoRotateSpeed = 0.28;
 
@@ -512,7 +512,7 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
       const asp = w / h;
       camera.aspect = asp;
       camera.updateProjectionMatrix();
-      controls.maxDistance = asp < 1 ? 960 : 720;
+      controls.maxDistance = asp < 1 ? 1050 : 720;
       renderer.setSize(w, h);
       labelRenderer.setSize(w, h);
     };
@@ -664,14 +664,13 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
     };
   }, []);
 
-  // Fly camera to selected node (shifts lookAt so dot stays clear of ReactionCard on desktop & mobile)
+  // Fly camera to selected node (shifts lookAt so dot stays clear of ReactionCard on desktop, iPad & mobile)
   useEffect(() => {
     if (!selectedId) return;
     const node = simNodesMapRef.current.get(selectedId);
     if (!node) return;
 
     const w = containerRef.current?.clientWidth ?? window.innerWidth;
-    const h = Math.max(containerRef.current?.clientHeight ?? window.innerHeight, 1);
     const isMobile = w < 768;
 
     const nodePos = new THREE.Vector3(node.x, node.y, node.z);
@@ -679,7 +678,7 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
     if (dir.lengthSq() < 1) dir.set(0, 0.2, 1);
     dir.normalize();
 
-    const dist = isMobile ? 175 : 135;
+    const dist = isMobile ? 185 : w < 1024 ? 155 : 135;
     const targetPos = nodePos.clone().add(dir.clone().multiplyScalar(dist)).add(new THREE.Vector3(0, 18, 0));
 
     // Compute camera right & up vectors to offset lookAt away from UI card
@@ -689,11 +688,11 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
 
     const lookAt = nodePos.clone();
     if (isMobile) {
-      // Shift lookAt down so selected node sits comfortably in upper half above bottom sheet
-      lookAt.add(up.multiplyScalar(-24));
-    } else if (w / h > 1.05) {
-      // Shift lookAt right so selected node sits left-of-center away from right drawer
-      lookAt.add(right.multiplyScalar(32));
+      // Shift lookAt down so selected node sits in upper half above the mobile bottom sheet
+      lookAt.add(up.multiplyScalar(-22));
+    } else {
+      // Shift lookAt right on iPad & desktop so selected node sits clear of the right-side card
+      lookAt.add(right.multiplyScalar(w < 1024 ? 36 : 32));
     }
 
     cameraFlightRef.current = {
@@ -737,7 +736,7 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 w-full h-full cursor-grab active:cursor-grabbing"
+      className="fixed inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing"
     />
   );
 };

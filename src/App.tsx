@@ -55,7 +55,7 @@ export function App() {
       <div className="fixed inset-0 obsidian-vignette z-10" />
 
       {/* Top Responsive Header Row */}
-      <header className="fixed top-3 left-3 right-3 md:top-4 md:left-4 md:right-4 z-20 flex items-start justify-between gap-2 pointer-events-none">
+      <header className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-3 right-3 md:top-4 md:left-4 md:right-4 z-20 flex items-start justify-between gap-2 pointer-events-none">
         <div className="pointer-events-auto inline-flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-[#09090B]/78 backdrop-blur-xl px-3.5 py-2 md:px-4 md:py-2.5 shadow-xl min-w-0">
           <div className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_#fff] shrink-0" />
@@ -108,8 +108,12 @@ export function App() {
         </div>
       )}
 
-      {/* Bottom Responsive Filter Dock */}
-      <nav className="fixed bottom-3 md:bottom-4 left-3 right-3 md:left-1/2 md:right-auto md:-translate-x-1/2 z-20 md:max-w-[calc(100vw-2rem)] flex flex-col items-center gap-1.5">
+      {/* Bottom Responsive Filter Dock (yields cleanly on mobile while a card is open) */}
+      <nav
+        className={`fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] md:bottom-4 left-3 right-3 md:left-1/2 md:right-auto md:-translate-x-1/2 z-20 md:max-w-[calc(100vw-2rem)] flex-col items-center gap-1.5 ${
+          selectedId ? 'hidden md:flex' : 'flex'
+        }`}
+      >
         <div className="w-full md:w-auto overflow-x-auto no-scrollbar flex items-center md:justify-center gap-1 rounded-2xl border border-white/12 bg-[#09090B]/84 backdrop-blur-xl p-1.5 shadow-2xl">
           {(
             [
