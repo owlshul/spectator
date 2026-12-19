@@ -25,8 +25,6 @@ export type FocusFilter =
   | 'all'
   | 'rabia'
   | 'rudra'
-  | 'rudra-vetoed'
-  | 'rabia-vetoed'
   | 'cameos'
   | GenreId;
 
@@ -294,7 +292,6 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
     const pickables: THREE.Mesh[] = [];
     const sphereGeo = new THREE.SphereGeometry(1, 24, 24);
     const octaGeo = new THREE.OctahedronGeometry(1, 0);
-    const icoWireGeo = new THREE.IcosahedronGeometry(1, 1);
     const ringGeo = new THREE.RingGeometry(1.48, 1.66, 48);
     const outerRingGeo = new THREE.RingGeometry(2.05, 2.16, 48);
 
@@ -322,7 +319,6 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
 
       const isPrimaryPerson = node.kind === 'person' && node.data.role === 'primary';
       const isCameoPerson = node.kind === 'person' && node.data.role === 'cameo';
-      const isVetoed = node.kind === 'movie' && Boolean(node.data.vetoedBy?.length);
       const replyCount = node.kind === 'movie' ? node.data.replies.length : 3;
 
       const baseScale = isPrimaryPerson
@@ -331,12 +327,10 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
         ? 8.2
         : 2.1 + Math.min(replyCount, 4) * 0.4;
 
-      const coreGeo =
-        node.kind === 'person' ? octaGeo : isVetoed ? icoWireGeo : sphereGeo;
+      const coreGeo = node.kind === 'person' ? octaGeo : sphereGeo;
 
       const coreMat = new THREE.MeshBasicMaterial({
-        color: isPrimaryPerson ? 0xffffff : isCameoPerson ? 0xd8d8e0 : isVetoed ? 0x9898a2 : 0xf2f2f0,
-        wireframe: isVetoed,
+        color: isPrimaryPerson ? 0xffffff : isCameoPerson ? 0xd8d8e0 : 0xf2f2f0,
         transparent: true,
         opacity: isCameoPerson ? 0.92 : 0.98,
       });
@@ -389,7 +383,7 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
         map: glowTex,
         color: 0xffffff,
         transparent: true,
-        opacity: isPrimaryPerson ? 0.92 : isCameoPerson ? 0.62 : isVetoed ? 0.1 : 0.22,
+        opacity: isPrimaryPerson ? 0.92 : isCameoPerson ? 0.62 : 0.24,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
@@ -410,7 +404,6 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
       titleEl.className = 'graph-label-title';
       if (isPrimaryPerson) titleEl.classList.add('is-primary-person');
       else if (isCameoPerson) titleEl.classList.add('is-cameo-person');
-      else if (isVetoed) titleEl.classList.add('is-vetoed');
 
       titleEl.textContent =
         node.kind === 'person'
@@ -532,14 +525,10 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
         if (filter === 'rudra') return n.id === 'rudra';
         if (filter === 'cameos')
           return n.id === 'anshul' || n.id === 'anshul-k' || n.id === 'vinay';
-        if (filter === 'rudra-vetoed') return n.id === 'rudra';
-        if (filter === 'rabia-vetoed') return n.id === 'rabia';
         return false;
       }
       if (filter === 'rabia') return n.data.speakers.includes('rabia');
       if (filter === 'rudra') return n.data.speakers.includes('rudra');
-      if (filter === 'rudra-vetoed') return Boolean(n.data.vetoedBy?.includes('rudra'));
-      if (filter === 'rabia-vetoed') return Boolean(n.data.vetoedBy?.includes('rabia'));
       if (filter === 'cameos')
         return (
           n.data.speakers.includes('anshul') ||

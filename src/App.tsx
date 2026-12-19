@@ -116,8 +116,6 @@ export function App() {
               ['all', 'All'],
               ['rabia', 'Rabia'],
               ['rudra', 'Rudra'],
-              ['rudra-vetoed', 'Rudra Vetoed'],
-              ['rabia-vetoed', 'Rabia Vetoed'],
               ['cameos', 'Anshul & Vinay'],
             ] as [FocusFilter, string][]
           ).map(([id, label]) => (

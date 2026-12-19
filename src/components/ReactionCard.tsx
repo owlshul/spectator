@@ -80,19 +80,9 @@ export const ReactionCard: React.FC<ReactionCardProps> = ({
     <aside className={containerClasses}>
       <div className="p-3.5 md:p-4 border-b border-white/10 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono-hud text-[10px] uppercase tracking-[0.12em] text-white/50">
-              {genre?.label}
-            </span>
-            {movie.vetoedBy?.map((who) => (
-              <span
-                key={who}
-                className="font-mono-hud text-[9.5px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-dashed border-white/30 text-white/70"
-              >
-                {who} vetoed
-              </span>
-            ))}
-          </div>
+          <span className="font-mono-hud text-[10px] uppercase tracking-[0.12em] text-white/50">
+            {genre?.label}
+          </span>
           <h2 className="mt-1 text-base md:text-lg font-semibold text-white leading-snug">
             {movie.title}
           </h2>
