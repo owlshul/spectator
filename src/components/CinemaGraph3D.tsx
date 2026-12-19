@@ -578,9 +578,9 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
 
         let alpha = 1;
         if (focusId) {
-          alpha = isFocus ? 1 : isNeighbor ? 0.92 : 0.14;
+          alpha = isFocus ? 1 : isNeighbor ? 0.95 : 0.045;
         } else if (hasFilter) {
-          alpha = match ? 1 : 0.1;
+          alpha = match ? 1 : 0.045;
         }
 
         const baseScale = vis.coreMesh.userData.baseScale as number;
@@ -604,20 +604,19 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
         vis.glowMat.opacity =
           (isFocus ? 0.95 : isPrimary ? 0.9 : isPerson ? 0.6 : 0.22) * alpha;
 
-        // Clean label visibility: People + zoomed/filtered/focused movies
+        // When a node/person is focused, ONLY show labels for the focused node & its connected neighbors
         const dist = camera.position.distanceTo(vis.group.position);
-        const showLabel =
-          n.kind === 'person' ||
-          isFocus ||
-          isNeighbor ||
-          (hasFilter && match) ||
-          (!focusId && dist < 245);
+        const showLabel = focusId
+          ? isFocus || isNeighbor
+          : hasFilter
+          ? match
+          : n.kind === 'person' || dist < 245;
 
         vis.labelRoot.style.opacity = showLabel
           ? isFocus
             ? '1'
             : isNeighbor
-            ? '0.92'
+            ? '0.94'
             : '0.85'
           : '0';
 
@@ -632,10 +631,10 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
         const isConnected = focusId !== null && (s.id === focusId || tgt.id === focusId);
 
         if (focusId) {
-          ev.mat.opacity = isConnected ? 0.68 : 0.025;
+          ev.mat.opacity = isConnected ? 0.68 : 0.012;
         } else if (hasFilter) {
           const both = matchesFocus(s, filter) && matchesFocus(tgt, filter);
-          ev.mat.opacity = both ? 0.32 : 0.02;
+          ev.mat.opacity = both ? 0.34 : 0.012;
         } else {
           ev.mat.opacity = ev.link.kind === 'speaker' ? 0.075 : 0.17;
         }
