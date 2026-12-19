@@ -747,8 +747,19 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
     if (dir.lengthSq() < 1) dir.set(0, 0.2, 1);
     dir.normalize();
 
-    const dist = isMobile ? 185 : w < 1024 ? 155 : 135;
-    const targetPos = nodePos.clone().add(dir.clone().multiplyScalar(dist)).add(new THREE.Vector3(0, 18, 0));
+    const isPerson = node.kind === 'person';
+    const dist = isPerson
+      ? isMobile
+        ? 340
+        : w < 1024
+        ? 290
+        : 265
+      : isMobile
+      ? 260
+      : w < 1024
+      ? 230
+      : 210;
+    const targetPos = nodePos.clone().add(dir.clone().multiplyScalar(dist)).add(new THREE.Vector3(0, 22, 0));
 
     // Compute camera right & up vectors to offset lookAt away from UI card
     const forward = nodePos.clone().sub(targetPos).normalize();
@@ -758,10 +769,10 @@ export const CinemaGraph3D: React.FC<CinemaGraph3DProps> = ({
     const lookAt = nodePos.clone();
     if (isMobile) {
       // Shift lookAt down so selected node sits in upper half above the mobile bottom sheet
-      lookAt.add(up.multiplyScalar(-22));
+      lookAt.add(up.multiplyScalar(-28));
     } else {
       // Shift lookAt right on iPad & desktop so selected node sits clear of the right-side card
-      lookAt.add(right.multiplyScalar(w < 1024 ? 36 : 32));
+      lookAt.add(right.multiplyScalar(w < 1024 ? 44 : 38));
     }
 
     cameraFlightRef.current = {
